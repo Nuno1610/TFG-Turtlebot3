@@ -30,16 +30,25 @@ class NodoBicho(Node):
         # Esta función se ejecuta automáticamente cada vez que llega un mensaje del Lidar.
         
         # El TurtleBot3 tiene 360 grados. El índice 0 es justo el frente.
-        distancia_frontal = msg.ranges[0]
+        #Lado izquierdo es 90, lado derecho es 270.
+        rayos_izq = msg.ranges[0:91]
+
+        rayos_der = msg.ranges[270:360]
+
+        cono_frontal = rayos_izq + rayos_der
         
         # Gazebo a veces devuelve 'inf' (infinito) si no hay pared en el rango máximo del Lidar.
         # Si es infinito, asumimos que está libre y le damos un valor seguro (ej. 3.5 metros).
-        if math.isinf(distancia_frontal) or math.isnan(distancia_frontal):
+        rayos_validos = [distancia for distancia in cono_frontal if not math.isinf(distancia) and not math.isnan(distancia)]
+        
+        if len(rayos_validos) > 0:
+            distancia_frontal = min(rayos_validos)
+        else:
             distancia_frontal = 3.5
 
         # LÓGICA DEL "BICHO"
-        if distancia_frontal < 0.5:
-            # OBSTÁCULO A MENOS DE 50 CM
+        if distancia_frontal < 0.2:
+            # OBSTÁCULO A MENOS DE 20 CM
             if not self.girando:
                 self.girando = True
                 # Elegimos aleatoriamente izquierda o derecha como pedía el ejercicio
