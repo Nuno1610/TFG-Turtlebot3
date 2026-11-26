@@ -52,7 +52,7 @@ class NodoBicho(Node):
             if not self.girando:
                 self.girando = True
                 # Elegimos aleatoriamente izquierda o derecha como pedía el ejercicio
-                self.velocidad_giro = random.choice([-0.5, 0.5])
+                self.velocidad_giro = random.choice([-0.25, 0.25])
                 self.get_logger().info('¡Obstáculo! Girando...')
             
             # Detenemos el avance lineal y aplicamos el giro
