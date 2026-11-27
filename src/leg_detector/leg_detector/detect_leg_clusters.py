@@ -8,10 +8,12 @@ from typing import List, Tuple
 import cv2
 import numpy as np
 import rclpy
-import tf2_geometry_msgs
+import tf2_geometry_msgs  # noqa: F401
 import tf2_ros
 from geometry_msgs.msg import PointStamped
 from leg_detector_msgs.msg import Leg, LegArray
+from rclpy.duration import Duration
+from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from sensor_msgs.msg import LaserScan
 from visualization_msgs.msg import Marker
@@ -109,7 +111,9 @@ class DetectLegClusters(Node):
             stamped_position.point = position
             try:
                 transformed = self.tf_buffer.transform(
-                    stamped_position, self.fixed_frame
+                    stamped_position,
+                    self.fixed_frame,
+                    timeout=Duration(seconds=0.1),
                 )
             except tf2_ros.TransformException as error:
                 self.get_logger().warning(str(error))
@@ -166,11 +170,14 @@ class DetectLegClusters(Node):
 def main(args=None) -> None:
     rclpy.init(args=args)
     node = DetectLegClusters()
+    executor = MultiThreadedExecutor(num_threads=2)
+    executor.add_node(node)
     try:
-        rclpy.spin(node)
+        executor.spin()
     except KeyboardInterrupt:
         pass
     finally:
+        executor.shutdown()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

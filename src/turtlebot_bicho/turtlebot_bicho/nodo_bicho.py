@@ -22,7 +22,7 @@ class NodoBicho(Node):
 
     def procesar_lidar_callback(self, msg):
         distancia_frontal = self._distancia_frontal(msg)
-        if distancia_frontal < 0.2:
+        if distancia_frontal < 0.5:
             if not self.girando:
                 self.girando = True
                 self.velocidad_giro = random.choice([-0.25, 0.25])

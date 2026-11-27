@@ -16,21 +16,33 @@ El tracker necesita además la librería Python `pykalman`; si no está instalad
 python3 -m pip install --user pykalman
 ```
 
-Un solo comando compila y lanza Gazebo con el Burger, Bicho, Nav2 con el mapa
-de la casa, los nodos de detección y RViz con el panel estándar de Nav2 y
-`Detected Legs`:
+Un solo comando compila y lanza Gazebo con el Burger, Nav2 con el mapa de la
+casa, los nodos de detección y RViz con el panel estándar de Nav2 y
+`Detected Legs`. Bicho no se inicia automáticamente:
 
 ```bash
 cd ~/Desktop/TFG-Turtlebot3
 ./iniciar_tfg.sh
 ```
 
-No ejecutes Bicho ni el pipeline por separado al usar este script: ambos se
-inician dentro del launch integrado. Bicho controla `/cmd_vel`; no envíes metas
-de navegación a Nav2 mientras Bicho esté conduciendo. El script usa el dominio
-ROS 42 para aislar este escenario de otros nodos ROS que puedan estar activos.
-En otra terminal, usa `export ROS_DOMAIN_ID=42` antes de consultar tópicos o
-nodos. Puedes elegir otro dominio con `TFG_ROS_DOMAIN_ID=43 ./iniciar_tfg.sh`.
+No ejecutes el pipeline por separado al usar este script; ya forma parte del
+launch integrado. Nav2 queda disponible para controlar el robot. El script usa
+el dominio ROS 42 para aislar este escenario de otros nodos ROS que puedan
+estar activos. En otra terminal, usa `export ROS_DOMAIN_ID=42` antes de
+consultar tópicos o nodos. Puedes elegir otro dominio con
+`TFG_ROS_DOMAIN_ID=43 ./iniciar_tfg.sh`.
+
+Para iniciar Bicho por separado, abre otra terminal después de arrancar la
+simulación y ejecuta:
+
+```bash
+cd ~/Desktop/TFG-Turtlebot3
+./iniciar_bicho.sh
+```
+
+El script usa el mismo dominio ROS 42 por defecto. Si arrancaste la simulación
+con otro dominio, indica el mismo al iniciar Bicho, por ejemplo:
+`TFG_ROS_DOMAIN_ID=43 ./iniciar_bicho.sh`.
 
 Si Gazebo y TurtleBot3 ya están funcionando, se puede lanzar solo el pipeline
 desde el workspace:

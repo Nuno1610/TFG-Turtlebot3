@@ -5,9 +5,8 @@ import os
 import launch
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, RegisterEventHandler
+from launch.actions import IncludeLaunchDescription
 from launch.actions import SetEnvironmentVariable
-from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 
@@ -40,12 +39,6 @@ def generate_launch_description():
             "x_pose": str(spawn_x),
             "y_pose": str(spawn_y),
         }.items(),
-    )
-    bicho = Node(
-        package="turtlebot_bicho",
-        executable="bicho",
-        name="nodo_bicho",
-        output="screen",
     )
     nav2 = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -115,18 +108,6 @@ def generate_launch_description():
         output="screen",
     )
 
-    def start_bicho_after_initial_pose(event, _context):
-        if event.returncode == 0:
-            return [bicho]
-        return []
-
-    start_bicho_when_pose_is_published = RegisterEventHandler(
-        OnProcessExit(
-            target_action=initial_pose,
-            on_exit=start_bicho_after_initial_pose,
-        )
-    )
-
     rviz = launch.actions.ExecuteProcess(
         cmd=[
             "env",
@@ -166,7 +147,6 @@ def generate_launch_description():
             tracker,
             mapping,
             inflated_scan,
-            start_bicho_when_pose_is_published,
             initial_pose,
             rviz,
         ]
