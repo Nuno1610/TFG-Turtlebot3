@@ -73,6 +73,11 @@ Tópicos principales del detector:
 - `/local_map`: mapa local de ocupación.
 - `/inflated_human_scan`: escaneo con las personas infladas como obstáculos.
 
+En la configuración Nav2 de RViz, el display `Tracked People` muestra los
+marcadores de la namespace `People_tracked`. El tracker crea una persona a
+partir de dos piernas emparejadas cuando las sigue desplazándose juntas más de
+0.5 m; por eso el display puede estar vacío hasta que se cumpla esa condición.
+
 El Random Forest publica clusters con probabilidad superior a `0.75` por defecto.
 Este umbral se puede ajustar con el parámetro `detection_threshold`.
 
