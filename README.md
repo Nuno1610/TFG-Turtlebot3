@@ -16,19 +16,21 @@ El tracker necesita además la librería Python `pykalman`; si no está instalad
 python3 -m pip install --user pykalman
 ```
 
-Compila y lanza todo el escenario TFG, incluido el detector:
+Un solo comando compila y lanza Gazebo con el Burger, Bicho, Nav2 con el mapa
+de la casa, los nodos de detección y RViz con el panel estándar de Nav2 y
+`Detected Legs`:
 
 ```bash
 cd ~/Desktop/TFG-Turtlebot3
-source /opt/ros/humble/setup.bash
-colcon build
-source install/setup.bash
 ./iniciar_tfg.sh
 ```
 
-El script abre una terminal separada para el detector y una ventana RViz de
-visualización de piernas. Si Gazebo y TurtleBot3 ya están funcionando, se puede
-lanzar solo el pipeline desde el workspace:
+No ejecutes Bicho ni el pipeline por separado al usar este script: ambos se
+inician dentro del launch integrado. Bicho controla `/cmd_vel`; no envíes metas
+de navegación a Nav2 mientras Bicho esté conduciendo.
+
+Si Gazebo y TurtleBot3 ya están funcionando, se puede lanzar solo el pipeline
+desde el workspace:
 
 ```bash
 cd ~/Desktop/TFG-Turtlebot3

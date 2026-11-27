@@ -37,6 +37,7 @@
   <exec_depend>nav2_bringup</exec_depend>
   <exec_depend>turtlebot3_gazebo</exec_depend>
   <exec_depend>turtlebot3_navigation2</exec_depend>
+  <exec_depend>turtlebot_bicho</exec_depend>
 
 
   <test_depend>ament_lint_auto</test_depend>
