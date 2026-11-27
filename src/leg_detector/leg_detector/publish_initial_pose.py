@@ -18,6 +18,7 @@ class InitialPosePublisher(Node):
         self.declare_parameter("yaw", 0.0)
         self.declare_parameter("delay", 5.0)
         self.attempts = 0
+        self.max_attempts = 60
         self.elapsed_ticks = 0
         self.done = False
         self.succeeded = False
@@ -30,7 +31,7 @@ class InitialPosePublisher(Node):
 
     def _wait_or_timeout(self, dependency: str) -> None:
         self.attempts += 1
-        if self.attempts >= 10:
+        if self.attempts >= self.max_attempts:
             self.timer.cancel()
             self.done = True
             self.get_logger().error(f"Timed out waiting for {dependency}")

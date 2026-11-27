@@ -57,6 +57,7 @@ def generate_launch_description():
                 navigation_share, "param", "humble", "burger.yaml"
             ),
             "use_sim_time": "true",
+            "use_composition": "False",
         }.items(),
     )
     detector = Node(
