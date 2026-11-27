@@ -27,7 +27,10 @@ cd ~/Desktop/TFG-Turtlebot3
 
 No ejecutes Bicho ni el pipeline por separado al usar este script: ambos se
 inician dentro del launch integrado. Bicho controla `/cmd_vel`; no envíes metas
-de navegación a Nav2 mientras Bicho esté conduciendo.
+de navegación a Nav2 mientras Bicho esté conduciendo. El script usa el dominio
+ROS 42 para aislar este escenario de otros nodos ROS que puedan estar activos.
+En otra terminal, usa `export ROS_DOMAIN_ID=42` antes de consultar tópicos o
+nodos. Puedes elegir otro dominio con `TFG_ROS_DOMAIN_ID=43 ./iniciar_tfg.sh`.
 
 Si Gazebo y TurtleBot3 ya están funcionando, se puede lanzar solo el pipeline
 desde el workspace:
@@ -35,6 +38,7 @@ desde el workspace:
 ```bash
 cd ~/Desktop/TFG-Turtlebot3
 source /opt/ros/humble/setup.bash
+export ROS_DOMAIN_ID=42
 source install/setup.bash
 ros2 launch leg_detector leg_detection_pipeline.launch.py
 ```
