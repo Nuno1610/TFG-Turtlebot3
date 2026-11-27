@@ -1,1 +1,67 @@
 # TFG-Turtlebot3
+
+## Detector de piernas (ROS 2 Humble)
+
+El workspace incluye los paquetes `leg_detector`, `leg_detector_msgs` y
+`turtlebot_bicho` en `src/`.
+La simulación usa explícitamente el modelo TurtleBot3 Burger.
+Los lanzamientos del TFG comparten la posición inicial x=2.723843, y=4.717784.
+Los lanzamientos sin Nav2 usan `odom` como marco fijo para que el mapa local y
+las detecciones no se desplacen con el robot; el lanzamiento Nav2 usa `map`.
+Este último carga el mapa guardado en `mapas_auto/casa_tfg.yaml` y publica la
+misma posición inicial en ese marco.
+El tracker necesita además la librería Python `pykalman`; si no está instalada:
+
+```bash
+python3 -m pip install --user pykalman
+```
+
+Compila y lanza todo el escenario TFG, incluido el detector:
+
+```bash
+cd ~/Desktop/TFG-Turtlebot3
+source /opt/ros/humble/setup.bash
+colcon build
+source install/setup.bash
+./iniciar_tfg.sh
+```
+
+El script abre una terminal separada para el detector y una ventana RViz de
+visualización de piernas. Si Gazebo y TurtleBot3 ya están funcionando, se puede
+lanzar solo el pipeline desde el workspace:
+
+```bash
+cd ~/Desktop/TFG-Turtlebot3
+source /opt/ros/humble/setup.bash
+source install/setup.bash
+ros2 launch leg_detector leg_detection_pipeline.launch.py
+```
+
+La demostración basada en un bag usa por defecto
+`~/rosbags/demo_stationary_simple_environment_ros2`; se puede seleccionar otro
+bag ROS 2 con `bag_path:=/ruta/al/bag`.
+
+Para iniciar la casa con Nav2 y el mapa guardado:
+
+```bash
+ros2 launch leg_detector turtlebot3_house_python_nav2.launch.py
+```
+
+Tópicos principales del detector:
+
+- `/detected_leg_clusters`: clusters detectados como piernas.
+- `/people_tracked`: personas seguidas.
+- `/visualization_marker`: marcadores de piernas y personas para RViz.
+- `/local_map`: mapa local de ocupación.
+- `/inflated_human_scan`: escaneo con las personas infladas como obstáculos.
+
+El Random Forest publica clusters con probabilidad superior a `0.75` por defecto.
+Este umbral se puede ajustar con el parámetro `detection_threshold`.
+
+Los 21 bags ROS 1 originales de `ros2_leg_detector/leg_detector/rosbag` se
+convierten a bags ROS 2 en `~/rosbags/*_ros2`, sin modificar los originales.
+Por ejemplo:
+
+```bash
+ros2 bag play ~/rosbags/demo_stationary_simple_environment_ros2
+```
