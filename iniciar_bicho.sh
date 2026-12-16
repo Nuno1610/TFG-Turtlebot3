@@ -43,6 +43,13 @@ if ! grep -Fxq "/scan" <<< "${active_topics}"; then
     exit 1
 fi
 
+scan_info="$(ros2 topic info /scan)"
+if ! grep -Eq '^Publisher count: [1-9][0-9]*$' <<< "${scan_info}"; then
+    echo "ERROR: /scan no tiene ningún publicador en ROS_DOMAIN_ID=${ROS_DOMAIN_ID}." >&2
+    echo "Comprueba que Gazebo y el sensor lidar estén iniciados." >&2
+    exit 1
+fi
+
 if grep -Fxq "/nodo_bicho" <<< "${active_nodes}"; then
     echo "ERROR: Ya hay un nodo Bicho activo en ROS_DOMAIN_ID=${ROS_DOMAIN_ID}." >&2
     exit 1

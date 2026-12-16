@@ -150,12 +150,23 @@ Visualization Manager:
       Value: true
     - Class: rviz_default_plugins/Marker
       Enabled: true
-      Name: Detected Legs
+      Name: Leg Detections
       Namespaces:
         LEGS:
           Value: true
-        People_tracked:
-          Value: false
+      Queue Size: 100
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /visualization_marker
+      Value: true
+    - Class: rviz_default_plugins/Marker
+      Enabled: true
+      Name: Tracked Clusters
+      Namespaces:
         objects_tracked:
           Value: true
       Queue Size: 100

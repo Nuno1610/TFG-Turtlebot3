@@ -32,6 +32,10 @@ estar activos. En otra terminal, usa `export ROS_DOMAIN_ID=42` antes de
 consultar tópicos o nodos. Puedes elegir otro dominio con
 `TFG_ROS_DOMAIN_ID=43 ./iniciar_tfg.sh`.
 
+El nodo Bicho solo realiza evitación reactiva de obstáculos con el lidar; no
+detecta ni publica personas. La detección y el seguimiento de personas los
+realizan `detect_leg_clusters` y `joint_leg_tracker`.
+
 Para iniciar Bicho por separado, abre otra terminal después de arrancar la
 simulación y ejecuta:
 
@@ -73,13 +77,26 @@ Tópicos principales del detector:
 - `/local_map`: mapa local de ocupación.
 - `/inflated_human_scan`: escaneo con las personas infladas como obstáculos.
 
-En la configuración Nav2 de RViz, el display `Tracked People` muestra los
-marcadores de la namespace `People_tracked`. El tracker crea una persona a
-partir de dos piernas emparejadas cuando las sigue desplazándose juntas más de
-0.5 m; por eso el display puede estar vacío hasta que se cumpla esa condición.
+En la configuración Nav2 de RViz, `Leg Detections` muestra las detecciones
+directas del clasificador, `Tracked Clusters` muestra objetos individuales
+seguidos y `Tracked People` muestra personas formadas por el tracker. Este
+último empareja clusters con confianza mínima de `0.75` y los convierte en
+persona tras cinco escaneos consecutivos donde ambos estén detectados. No hace
+falta que la persona recorra 0.5 m: las detecciones están en el marco `map`,
+donde una persona quieta no acumula distancia. Las pistas se mantienen durante
+pérdidas temporales de observación mediante el filtro de Kalman; con la
+configuración Nav2 actual, pueden sobrevivir alrededor de 1.5 s sin una nueva
+detección. Cada persona aparece con su identificador (`ID: n`) encima del
+marcador; el mismo ID se publica en el mensaje `/people_tracked`.
 
-El Random Forest publica clusters con probabilidad superior a `0.75` por defecto.
-Este umbral se puede ajustar con el parámetro `detection_threshold`.
+`Leg Detections` representa solo los clusters del escaneo actual y puede
+vaciarse entre escaneos. Para ver las posiciones suavizadas y mantenidas por el
+tracker, usa `Tracked Clusters`.
+
+El Random Forest publica clusters con probabilidad superior a `0.75` por
+defecto. Así se descartan segmentos de pared que no se parecen suficientemente
+a una pierna; el parámetro `detection_threshold` permite ajustar el compromiso
+entre falsos positivos y detecciones perdidas.
 
 Los 21 bags ROS 1 originales de `ros2_leg_detector/leg_detector/rosbag` se
 convierten a bags ROS 2 en `~/rosbags/*_ros2`, sin modificar los originales.

@@ -47,6 +47,7 @@ def generate_launch_description():
                 "fixed_frame": fixed_frame,
                 "publish_people_frame": fixed_frame,
                 "scan_frequency": 5.0,
+                "leg_pair_min_confidence": 0.75,
             },
         ],
         output="screen",

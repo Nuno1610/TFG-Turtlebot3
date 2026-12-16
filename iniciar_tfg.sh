@@ -32,7 +32,7 @@ echo "Mapa: ${MAP_FILE}"
 echo "ROS_DOMAIN_ID: ${ROS_DOMAIN_ID}"
 
 active_nodes="$(ros2 node list)"
-if grep -Eq '^/(gazebo|map_server|amcl|nav2_container|nodo_bicho|detect_leg_clusters_python|joint_leg_tracker_python)(/|$)' <<< "${active_nodes}"; then
+if grep -Eq '^/(gazebo|spawn_entity|map_server|amcl|nav2_container|nodo_bicho|detect_leg_clusters_python|joint_leg_tracker_python)(/|$)' <<< "${active_nodes}"; then
     echo "ERROR: Ya hay nodos de este escenario en ROS_DOMAIN_ID=${ROS_DOMAIN_ID}." >&2
     echo "Detén el launch anterior con Ctrl+C o usa otro dominio, por ejemplo:" >&2
     echo "  TFG_ROS_DOMAIN_ID=43 ./iniciar_tfg.sh" >&2
@@ -49,5 +49,5 @@ if ! ros2 pkg prefix leg_detector >/dev/null 2>&1 ||
     exit 1
 fi
 
-echo "=== Lanzando Gazebo, Nav2, Bicho, detección y RViz ==="
+echo "=== Lanzando Gazebo, Nav2, detección de piernas y RViz ==="
 exec ros2 launch leg_detector turtlebot3_house_python_nav2.launch.py

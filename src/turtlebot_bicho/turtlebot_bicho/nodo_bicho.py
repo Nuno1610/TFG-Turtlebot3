@@ -5,6 +5,7 @@ import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 
 
@@ -13,7 +14,7 @@ class NodoBicho(Node):
         super().__init__("nodo_bicho")
         self.publicador_vel = self.create_publisher(Twist, "/cmd_vel", 10)
         self.suscriptor_lidar = self.create_subscription(
-            LaserScan, "/scan", self.procesar_lidar_callback, 10
+            LaserScan, "/scan", self.procesar_lidar_callback, qos_profile_sensor_data
         )
         self.cmd = Twist()
         self.girando = False

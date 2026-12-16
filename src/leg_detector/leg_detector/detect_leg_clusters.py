@@ -15,6 +15,7 @@ from leg_detector_msgs.msg import Leg, LegArray
 from rclpy.duration import Duration
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan
 from visualization_msgs.msg import Marker
 
@@ -66,7 +67,7 @@ class DetectLegClusters(Node):
             LaserScan,
             self.get_parameter("scan_topic").value,
             self.laser_callback,
-            10,
+            qos_profile_sensor_data,
         )
         self.features = ClusterFeatures()
 

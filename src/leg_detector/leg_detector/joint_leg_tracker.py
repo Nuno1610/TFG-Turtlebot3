@@ -179,6 +179,7 @@ class KalmanMultiTrackerNode(Node):
 
         self.objects_tracked = []
         self.potential_leg_pairs = set()
+        self.potential_leg_pair_observations = {}
         self.potential_leg_pair_initial_dist_travelled = {}
         self.people_tracked = []
         self.prev_track_marker_id = 0
@@ -200,12 +201,14 @@ class KalmanMultiTrackerNode(Node):
         )  # Using default from fixed_frame
         self.declare_parameter("use_scan_header_stamp_for_tfs", False)
         self.declare_parameter("publish_detected_people", False)
-        self.declare_parameter("dist_travelled_together_to_initiate_leg_pair", 0.5)
+        self.declare_parameter("leg_pair_min_observations", 5)
+        self.declare_parameter("leg_pair_min_confidence", 0.75)
+        self.declare_parameter("leg_pair_min_travel", 0.0)
         self.declare_parameter("scan_topic", "/scan")
         self.declare_parameter("scan_frequency", 7.5)
         self.declare_parameter("in_free_space_threshold", 0.06)
         self.declare_parameter("confidence_percentile", 0.90)
-        self.declare_parameter("max_std", 0.9)
+        self.declare_parameter("max_std", 1.5)
 
         # Get ROS parameters
         self.fixed_frame = (
@@ -239,8 +242,19 @@ class KalmanMultiTrackerNode(Node):
             .get_parameter_value()
             .bool_value
         )
-        self.dist_travelled_together_to_initiate_leg_pair = (
-            self.get_parameter("dist_travelled_together_to_initiate_leg_pair")
+        self.leg_pair_min_observations = max(
+            1,
+            self.get_parameter("leg_pair_min_observations")
+            .get_parameter_value()
+            .integer_value,
+        )
+        self.leg_pair_min_confidence = (
+            self.get_parameter("leg_pair_min_confidence")
+            .get_parameter_value()
+            .double_value
+        )
+        self.leg_pair_min_travel = (
+            self.get_parameter("leg_pair_min_travel")
             .get_parameter_value()
             .double_value
         )
@@ -584,23 +598,16 @@ class KalmanMultiTrackerNode(Node):
                     and (track_1, track_2) not in self.potential_leg_pairs
                 ):
                     self.potential_leg_pairs.add((track_1, track_2))
+                    self.potential_leg_pair_observations[(track_1, track_2)] = 0
                     self.potential_leg_pair_initial_dist_travelled[
                         (track_1, track_2)
                     ] = (track_1.dist_travelled, track_2.dist_travelled)
 
-        # We want to iterate over the potential leg pairs but iterating over the set <self.potential_leg_pairs> will produce arbitrary iteration orders.
-        # This is bad if we want repeatable tests (but otherwise, it shouldn't affect performance).
-        # So we'll create a sorted list and iterate over that.
         potential_leg_pairs_list = list(self.potential_leg_pairs)
         potential_leg_pairs_list.sort(key=lambda tup: (tup[0].id_num, tup[1].id_num))
 
-        # Check if current leg pairs are still valid and if they should spawn a person
         leg_pairs_to_delete = set()
         for track_1, track_2 in potential_leg_pairs_list:
-            # Check if we should delete this pair because
-            # - the legs are too far apart
-            # - or one of the legs has already been paired
-            # - or a leg has been deleted because it hasn't been seen for a while
             dist = (
                 (track_1.pos_x - track_2.pos_x) ** 2
                 + (track_1.pos_y - track_2.pos_y) ** 2
@@ -612,32 +619,26 @@ class KalmanMultiTrackerNode(Node):
                 or (track_1.is_person and track_2.is_person)
                 or track_1.confidence < self.confidence_threshold_to_maintain_track
                 or track_2.confidence < self.confidence_threshold_to_maintain_track
+                or track_1.confidence < self.leg_pair_min_confidence
+                or track_2.confidence < self.leg_pair_min_confidence
             ):
                 leg_pairs_to_delete.add((track_1, track_2))
                 continue
 
-            # Check if we should create a tracked person from this pair
-            # Three conditions must be met:
-            # - both tracks have been matched to a cluster in the current scan
-            # - both tracks have travelled at least a distance of <self.dist_travelled_together_to_initiate_leg_pair> since they were paired
-            # - both tracks are in free-space
             if track_1.seen_in_current_scan and track_2.seen_in_current_scan:
-                track_1_initial_dist, track_2_initial_dist = (
-                    self.potential_leg_pair_initial_dist_travelled[(track_1, track_2)]
-                )
-                dist_travelled = min(
-                    track_1.dist_travelled - track_1_initial_dist,
-                    track_2.dist_travelled - track_2_initial_dist,
+                pair = (track_1, track_2)
+                self.potential_leg_pair_observations[pair] += 1
+                initial_travel = self.potential_leg_pair_initial_dist_travelled[pair]
+                travelled_together = min(
+                    track_1.dist_travelled - initial_travel[0],
+                    track_2.dist_travelled - initial_travel[1],
                 )
                 if (
-                    dist_travelled > self.dist_travelled_together_to_initiate_leg_pair
-                    and (
-                        track_1.in_free_space < self.in_free_space_threshold
-                        or track_2.in_free_space < self.in_free_space_threshold
-                    )
+                    self.potential_leg_pair_observations[pair]
+                    >= self.leg_pair_min_observations
+                    and travelled_together >= self.leg_pair_min_travel
                 ):
                     if not track_1.is_person and not track_2.is_person:
-                        # Create a new person from this leg pair
                         self.objects_tracked.append(
                             ObjectTracked(
                                 (track_1.pos_x + track_2.pos_x) / 2.0,
@@ -654,18 +655,20 @@ class KalmanMultiTrackerNode(Node):
                         self.objects_tracked.remove(track_1)
                         self.objects_tracked.remove(track_2)
                     elif track_1.is_person:
-                        # Matched a tracked person to a tracked leg. Just delete the leg and the person will hopefully be matched next iteration
                         track_2.deleted = True
                         self.objects_tracked.remove(track_2)
-                    else:  # track_2.is_person:
-                        # Matched a tracked person to a tracked leg. Just delete the leg and the person will hopefully be matched next iteration
+                    else:
                         track_1.deleted = True
                         self.objects_tracked.remove(track_1)
                     leg_pairs_to_delete.add((track_1, track_2))
+            else:
+                self.potential_leg_pair_observations[(track_1, track_2)] = 0
 
         # Delete leg pairs set for deletion
         for leg_pair in leg_pairs_to_delete:
             self.potential_leg_pairs.remove(leg_pair)
+            self.potential_leg_pair_observations.pop(leg_pair, None)
+            self.potential_leg_pair_initial_dist_travelled.pop(leg_pair, None)
 
         # Publish to rviz and /people_tracked topic.
         self.publish_tracked_objects(now)
@@ -733,23 +736,18 @@ class KalmanMultiTrackerNode(Node):
                     marker.header.frame_id = self.publish_people_frame
                     marker.header.stamp = now
                     marker.ns = "objects_tracked"
-                    if track.in_free_space < self.in_free_space_threshold:
-                        marker.color.r = track.colour[0]
-                        marker.color.g = track.colour[1]
-                        marker.color.b = track.colour[2]
-                    else:
-                        marker.color.r = 0.0
-                        marker.color.g = 0.0
-                        marker.color.b = 0.0
+                    marker.color.r = 1.0
+                    marker.color.g = 0.65
+                    marker.color.b = 0.0
                     marker.color.a = 1.0
                     marker.pose.position.x = ps.point.x
                     marker.pose.position.y = ps.point.y
                     marker.id = marker_id
                     marker_id += 1
-                    marker.type = marker.CYLINDER
-                    marker.scale.x = 0.05
-                    marker.scale.y = 0.05
-                    marker.scale.z = 0.20
+                    marker.type = marker.SPHERE
+                    marker.scale.x = 0.13
+                    marker.scale.y = 0.13
+                    marker.scale.z = 0.13
                     marker.pose.position.z = 0.15
 
                     self.marker_pub.publish(marker)
@@ -790,7 +788,7 @@ class KalmanMultiTrackerNode(Node):
                 marker = Marker()
                 marker.header.stamp = now
                 marker.header.frame_id = self.publish_people_frame
-                marker.ns = "oject_tracked"
+                marker.ns = "objects_tracked"
                 marker.id = m_id
                 marker.action = marker.DELETE
                 self.marker_pub.publish(marker)
@@ -907,7 +905,7 @@ class KalmanMultiTrackerNode(Node):
                         marker.id = marker_id
                         marker_id += 1
                         marker.type = Marker.TEXT_VIEW_FACING
-                        marker.text = str(person.id_num)
+                        marker.text = f"ID: {person.id_num}"
                         marker.scale.z = 0.2
                         marker.pose.position.z = 1.7
                         self.marker_pub.publish(marker)

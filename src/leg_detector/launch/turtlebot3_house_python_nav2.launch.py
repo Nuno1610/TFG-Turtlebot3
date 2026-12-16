@@ -64,7 +64,11 @@ def generate_launch_description():
                     detector_share, "config", "trained_leg_detector_res=0.33.yaml"
                 )
             },
-            {"scan_topic": "/scan", "fixed_frame": fixed_frame},
+            {
+                "scan_topic": "/scan",
+                "fixed_frame": fixed_frame,
+                "detection_threshold": 0.75,
+            },
         ],
         output="screen",
     )
@@ -79,6 +83,9 @@ def generate_launch_description():
                 "fixed_frame": fixed_frame,
                 "publish_people_frame": fixed_frame,
                 "scan_frequency": 5.0,
+                "max_std": 1.5,
+                "leg_pair_min_observations": 5,
+                "leg_pair_min_confidence": 0.75,
             },
         ],
         output="screen",
